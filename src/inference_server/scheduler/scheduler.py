@@ -39,7 +39,7 @@ class Scheduler:
                 self.finished.append(request)
                 continue
 
-           elif request.state == RequestState.PREFILL:
+            elif request.state == RequestState.PREFILL:
 
                 token = generator.prefill(request)
 
@@ -74,7 +74,7 @@ class Scheduler:
                     request.block_table.append(block)
                     request.state = RequestState.DECODING
                     decode_requests.append(request)
-                
+
 
         tokens.update(
             generator.decode_batch(decode_requests)

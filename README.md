@@ -200,6 +200,21 @@ Each scheduler iteration:
 
 *(Benchmarks measured on my local machine using SmolLM2-135M.)*
 
+### Detailed Benchmark
+
+| Run | TTFT | Decode | Tokens/sec | RAM |
+|-----|-----:|-------:|-----------:|----:|
+| 1 | 46 ms | 4.959 s | 19.56 | 2318 MB |
+| 2 | 44 ms | 4.745 s | 20.44 | 2335 MB |
+| 3 | 46 ms | 4.535 s | 21.39 | 2303 MB |
+
+### Average Performance
+
+- **TTFT:** ~45 ms
+- **Decode time:** ~4.75 s
+- **Throughput:** **~20.5 tokens/sec**
+- **RAM:** ~2.32 GB
+
 ---
 
 ## Running Tests

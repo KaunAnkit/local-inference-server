@@ -124,12 +124,7 @@ class Generator:
         
         request.past_key_values = cache
 
-
         logits = logits[-1]
-
-    
-
-
         next_token = self.sampler.sample(
             logits,
             request.generated_ids,
@@ -138,8 +133,6 @@ class Generator:
             top_p=request.top_p,
             penalty=request.penalty,
         )
-
-
 
         request.encoded_input.append(next_token)
         request.generated_ids.append(next_token)
@@ -151,7 +144,6 @@ class Generator:
             request.state = RequestState.FINISHED
             return None
 
-        
         return self.tokenizer.decode([next_token])
 
     def need_new_block(self,request):

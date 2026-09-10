@@ -1,3 +1,7 @@
+import time
+import psutil
+import os
+
 from inference_server.scheduler.scheduler import Scheduler
 from inference_server.cache.block_manager import BlockManager
 from inference_server.scheduler.request import Request
@@ -7,68 +11,68 @@ from inference_server.model.hf_model import HFModel
 from inference_server.sampler.sampler import Sampler
 from inference_server.tokenizer.hf_tokenizer import HFTokenizer
 
-block_manager = BlockManager(num_blocks=2)
-scheduler = Scheduler(block_manager)
-
 
 tokenizer = HFTokenizer()
 model = HFModel()
 sampler = Sampler()
 
-generator = Generator(tokenizer,model,sampler)
+generator = Generator(tokenizer, model, sampler)
 
+scheduler = Scheduler(BlockManager(num_blocks=10))
 
-request1 = Request(
+request = Request(
     id=1,
-    prompt="Hello",
-    max_new_tokens=10,
+    prompt="Explain what a Large Language Model is.",
+    max_new_tokens=100,
 )
 
-request2 = Request(
-    id=2,
-    prompt="What is AI?",
-    max_new_tokens=20,
-)
+scheduler.add(request)
+generator.initialize(request)
 
-request3 = Request(
-    id=3,
-    prompt="Tell me about Google",
-    max_new_tokens=10,
-)
+process = psutil.Process(os.getpid())
 
+scheduler.step(generator)
+
+
+generated_tokens = 0
 tick = 0
 
+start = time.perf_counter()
+first_token = None
 
-scheduler.add(request1)
-scheduler.add(request2)
-scheduler.add(request3)
-
-generator.initialize(request1)
-generator.initialize(request2)
-generator.initialize(request3)
-
-MAX_TICKS = 20
-
-while scheduler.has_requests() and tick < MAX_TICKS:
+while scheduler.has_requests():
 
     tick += 1
 
-    token = scheduler.step(generator)
-
-    print("")
-    print("")
+    tokens = scheduler.step(generator)
     
-    print(f"Tick : {tick}")
-    print(f"token : {token}")
+    if tokens and first_token is None:
+        first_token = time.perf_counter()
 
-    for request in scheduler.requests:
+    generated_tokens += len(tokens)
 
-        print(
-            request.id,
-            request.state,
-            len(request.generated_ids),
-            request.block_table,
-        )    
+end = time.perf_counter()
 
-    print("Free:", list(block_manager.free_blocks))
-        
+
+
+ttft = first_token - start
+
+decode_time = end - first_token
+
+latency = end - start
+
+tps = generated_tokens / decode_time
+
+memory = process.memory_info().rss / (1024 * 1024)
+
+print("\n========== BENCHMARK ==========")
+print(f"Prompt               : {request.prompt}")
+print(f"Generated Tokens     : {generated_tokens}")
+print(f"Scheduler Steps      : {tick}")
+print()
+print(f"TTFT                 : {ttft:.3f} sec")
+print(f"Decode Time          : {decode_time:.3f} sec")
+print(f"Latency              : {latency:.3f} sec")
+print(f"Tokens/sec           : {tps:.2f}")
+print(f"RAM                  : {memory:.2f} MB")
+print("===============================")
